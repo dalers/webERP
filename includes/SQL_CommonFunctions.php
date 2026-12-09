@@ -357,8 +357,9 @@ function EnsureGLEntriesBalance(int $TransType, int $TransTypeNo): void {
 						WHERE type = '" . $TransType . "'
 							AND typeno = '" . $TransTypeNo . "'");
 	$MyRow = DB_fetch_row($Result);
-	$Difference = $MyRow[0];
-	if (abs($Difference) != 0) {
+	/* Ignore floating point noise such as 2.9E-10 */
+	$Difference = round($MyRow[0], 6);
+	if ($Difference != 0) {
 		if (abs($Difference) > CurrencyTolerance($_SESSION['CompanyRecord']['currencydefault'])) {
 			prnMsg(__('The general ledger entries created do not balance. See your system administrator'), 'error');
 			DB_Txn_Rollback();
@@ -375,7 +376,7 @@ function EnsureGLEntriesBalance(int $TransType, int $TransTypeNo): void {
 				$MyRow = DB_fetch_array($Result);
 				/* number_format avoids exponent notation such as 1.0E-5 in the SQL */
 				$Result = DB_query("UPDATE gltrans
-									SET amount = amount - '" . number_format((float) $Difference, 12, '.', '') . "'
+									SET amount = amount - '" . number_format($Difference, 6, '.', '') . "'
 									WHERE counterindex = '" . $MyRow['counterindex'] . "'",
 									__('The general ledger rounding adjustment could not be made'),
 									'',
