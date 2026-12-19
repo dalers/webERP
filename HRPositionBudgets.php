@@ -2,7 +2,11 @@
 
 /* Position Budgets Management */
 
+/* Preserve notes before session.php escapes request values. */
+$PostedNotes = isset($_POST['Notes']) ? $_POST['Notes'] : '';
+
 require(__DIR__ . '/includes/session.php');
+require_once(__DIR__ . '/includes/UIGeneralFunctions.php');
 
 $Title = __('Position Budgets');
 $ViewTopic = 'HumanResources';
@@ -41,7 +45,8 @@ if (isset($_POST['Submit'])) {
 		$FilledPositions = isset($_POST['FilledPositions']) ? (float)$_POST['FilledPositions'] : 'NULL';
 		$ActualPositions = isset($_POST['ActualPositions']) ? (float)$_POST['ActualPositions'] : 'NULL';
 		$ActualSalary = isset($_POST['ActualSalary']) ? (float)$_POST['ActualSalary'] : 'NULL';
-		$Notes = $_POST['Notes'];
+		$Notes = $PostedNotes;
+		$NotesSQL = DB_escape_string($Notes);
 
 		if (isset($_GET['BudgetID']) and $_GET['BudgetID'] != '') {
 			// Update
@@ -56,7 +61,7 @@ if (isset($_POST['Submit'])) {
 					filledpositions = " . $FilledPositions . ",
 					actualpositions = " . $ActualPositions . ",
 					actualsalary = " . $ActualSalary . ",
-					notes = '" . $Notes . "'
+					notes = '" . $NotesSQL . "'
 				WHERE budgetid = " . $BudgetID;
 
 			$Result = DB_query($SQL);
@@ -83,7 +88,7 @@ if (isset($_POST['Submit'])) {
 					" . $FilledPositions . ",
 					" . $ActualPositions . ",
 					" . $ActualSalary . ",
-					'" . $Notes . "'
+					'" . $NotesSQL . "'
 				)";
 
 			$Result = DB_query($SQL);
@@ -120,7 +125,7 @@ if (isset($_GET['BudgetID'])) {
 		$BudgetedSalary = $MyRow['budgetedsalary'];
 		$ActualPositions = $MyRow['actualpositions'];
 		$ActualSalary = $MyRow['actualsalary'];
-		$Notes = $MyRow['notes'];
+		$Notes = CleanCommentText((string)$MyRow['notes']);
 	}
 }
 
@@ -142,35 +147,12 @@ echo '<input type="hidden" name="FormID" value="' . $_SESSION['FormID'] . '" />'
 echo '<fieldset>
 		<legend>' . (isset($_GET['BudgetID']) ? __('Edit Position Budget') : __('Create Position Budget')) . '</legend>';
 
-echo '<field>
-		<label for="PositionID">' . __('Position') . ':</label>
-		<select name="PositionID" required>
-			<option value="">' . __('Select Position') . '</option>';
+echo FieldToSelectOnePosition('PositionID', $PositionID, __('Position'), Options: array('DisplayCode' => true));
 
-$SQL = "SELECT positionid, positioncode, positiontitle FROM hrpositions ORDER BY positioncode";
-$Result = DB_query($SQL);
-while ($PosRow = DB_fetch_array($Result)) {
-	echo '<option value="' . $PosRow['positionid'] . '"' . ($PositionID == $PosRow['positionid'] ? ' selected' : '') . '>' .
-		htmlspecialchars($PosRow['positioncode'] . ' - ' . $PosRow['positiontitle'], ENT_QUOTES, 'UTF-8') . '</option>';
-}
-
-echo '</select>
-	</field>';
-
-echo '<field>
-		<label for="DepartmentID">' . __('Department') . ':</label>
-		<select name="DepartmentID">
-			<option value="">' . __('Select Department') . '</option>';
-
-$SQL = "SELECT departmentid, departmentcode, description FROM departments ORDER BY departmentcode";
-$Result = DB_query($SQL);
-while ($DeptRow = DB_fetch_array($Result)) {
-	echo '<option value="' . $DeptRow['departmentid'] . '"' . ($DepartmentID == $DeptRow['departmentid'] ? ' selected' : '') . '>' .
-		htmlspecialchars($DeptRow['departmentcode'] . ' - ' . $DeptRow['description'], ENT_QUOTES, 'UTF-8') . '</option>';
-}
-
-echo '</select>
-	</field>';
+echo FieldToSelectOneDepartment(
+	'DepartmentID', $DepartmentID, __('Department'), Required: false,
+	Options: array('DisplayCode' => true, 'Placeholder' => __('Select Department'))
+);
 
 echo '<field>
 		<label for="FiscalYear">' . __('Fiscal Year') . ':</label>

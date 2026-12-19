@@ -18,6 +18,9 @@ if (!isset($PathPrefix)) {
 
 require($PathPrefix.'vendor/autoload.php');
 
+/** @var string $RootPath */
+/** @var string $DBType */
+
 if (!file_exists($PathPrefix . 'config.php')) {
 	// gg: there is no need for htmlspecialchars here, as we never output $RootPath into html
 	/// @todo what if we are on a webpage in a subfolder?
@@ -37,8 +40,9 @@ if (!isset($AllowAnyone)) {
     $AllowAnyone = false;
 }
 
-if (isset($dbuser)) { //this gets past an upgrade issue where old versions used lower case variable names
-	/// @todo we should attempt to update the config.php file...
+if (isset($dbuser) and isset($dbpassword) and isset($dbType)) { 
+	// this gets past an upgrade issue where old versions used lower case variable names
+	// @todo we should attempt to update the config.php file...
 	$DBUser = $dbuser;
 	$DBPassword = $dbpassword;
 	$DBType = $dbType;
@@ -126,11 +130,9 @@ if (isset($_SESSION['DatabaseName']) or $AllowAnyone == true) {
 
 	foreach ($_POST as $PostVariableName => $PostVariableValue) {
 		if (gettype($PostVariableValue) != 'array') {
-			//$_POST[$PostVariableName] = quote_smart($PostVariableValue);
 			$_POST[$PostVariableName] = DB_escape_string(htmlspecialchars($PostVariableValue, ENT_QUOTES, 'UTF-8'));
 		} else {
 			foreach ($PostVariableValue as $PostArrayKey => $PostArrayValue) {
-				//$PostVariableValue[$PostArrayKey] = quote_smart($PostVariableValue[$PostArrayKey]);
 				$_POST[$PostVariableName][$PostArrayKey] = DB_escape_string(htmlspecialchars($PostArrayValue, ENT_QUOTES, 'UTF-8'));
 			}
 		}
@@ -177,7 +179,7 @@ if (basename($_SERVER['SCRIPT_NAME']) == 'Logout.php') {
 
 	/// @todo should we not just return, here?
 
-} elseif (isset($AllowAnyone) && $AllowAnyone == true) { /* only do security checks if AllowAnyone is not true */
+} elseif ($AllowAnyone == true) { /* only do security checks if AllowAnyone is not true */
 	if (!isset($_SESSION['AllowedPageSecurityTokens'])) {
 		$_SESSION['AllowedPageSecurityTokens'] = array();
 	}
@@ -273,7 +275,6 @@ if (basename($_SERVER['SCRIPT_NAME']) == 'Logout.php') {
 		case UL_CONFIGERR:
 			$Title = __('Account Error Report');
 			include($PathPrefix . 'includes/header.php');
-			echo '<br /><br /><br />';
 			prnMsg(__('Your user role does not have any access defined for webERP. There is an error in the security setup for this user account'), 'error');
 			include($PathPrefix . 'includes/footer.php');
 			exit();
@@ -341,7 +342,6 @@ if ($_SESSION['HTTPS_Only'] == 1) {
 if (!is_array($_SESSION['AllowedPageSecurityTokens']) and !$AllowAnyone) {
 	$Title = __('Account Error Report');
 	include($PathPrefix . 'includes/header.php');
-	echo '<br /><br /><br />';
 	prnMsg(__('Security settings have not been defined for your user account. Please advise your system administrator. It could also be that there is a session problem with your PHP web server'), 'error');
 	include($PathPrefix . 'includes/footer.php');
 	exit();
@@ -360,18 +360,7 @@ if (!$AllowAnyone) {
 	if ((!in_array($PageSecurity, $_SESSION['AllowedPageSecurityTokens']) or !isset($PageSecurity))) {
 		$Title = __('Security Permissions Problem');
 		include($PathPrefix . 'includes/header.php');
-		echo '<tr>
-				<td class="menu_group_items">
-					<table width="100%" class="table_index">
-						<tr>
-							<td class="menu_group_item">
-								<b><font style="size:+1; text-align:center;">' . __('The security settings on your account do not permit you to access this function') . '</font></b>
-							</td>
-						</tr>
-					</table>
-				</td>
-			</tr>';
-
+		prnMsg(__('The security settings on your account do not permit you to access this function'), 'error');
 		include($PathPrefix . 'includes/footer.php');
 		exit();
 	}
@@ -415,27 +404,25 @@ if (!isset($_POST['CompanyNameField']) and sizeof($_POST) > 0 and !$AllowAnyone)
 }
 
 /// @todo move to LoginFunctions.php
+/** @param string $Password */
 function CryptPass($Password) {
 	$Hash = password_hash($Password, PASSWORD_DEFAULT);
 	return $Hash;
 }
 
 /// @todo move to LoginFunctions.php
+/**
+ * @param string $Password
+ * @param string $Hash
+ */
 function VerifyPass($Password, $Hash) {
 	return password_verify($Password, $Hash);
 }
 
+/** @param string $PathPrefix */
 function HighestFileName($PathPrefix) {
 	$files = glob($PathPrefix.'sql/updates/*.php');
 	natsort($files);
 	$LastFile = array_pop($files);
 	return $LastFile ? basename($LastFile, ".php") : '';
 }
-
-/*function quote_smart($Value) {
-	// Quote if not integer
-	if (!is_numeric($Value)) {
-		$Value = "'" . DB_escape_string($Value) . "'";
-	}
-	return $Value;
-}*/

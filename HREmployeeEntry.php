@@ -4,6 +4,7 @@
 
 require(__DIR__ . '/includes/session.php');
 require_once(__DIR__ . '/includes/UIGeneralFunctions.php');
+require_once(__DIR__ . '/includes/HRPerformanceHelper.php');
 
 $Title = __('Employee Entry');
 $ViewTopic = 'HumanResources';
@@ -32,11 +33,12 @@ $EmployeeID = isset($_GET['EmployeeID']) ? (int)$_GET['EmployeeID'] : (isset($_P
 
 if (isset($_POST['Submit'])) {
 	$InputError = 0;
+	$EmployeeNumber = NormalizeEmployeeNumber((string)$_POST['EmployeeNumber']);
 
 	// Validation
-	if (trim($_POST['EmployeeNumber']) == '') {
+	if ($EmployeeNumber === null) {
 		$InputError = 1;
-		prnMsg(__('The employee number must not be empty'), 'error');
+		prnMsg(__('The employee number must be between 1 and 6 characters'), 'error');
 	}
 	if (trim($_POST['FirstName']) == '') {
 		$InputError = 1;
@@ -59,7 +61,7 @@ if (isset($_POST['Submit'])) {
 		if ($EmployeeID > 0) {
 			// Update existing employee
 			$SQL = "UPDATE hremployees SET
-						employeenumber = '" . $_POST['EmployeeNumber'] . "',
+						employeenumber = '" . $EmployeeNumber . "',
 						firstname = '" . $_POST['FirstName'] . "',
 						middlename = '" . $_POST['MiddleName'] . "',
 						lastname = '" . $_POST['LastName'] . "',
@@ -100,7 +102,7 @@ if (isset($_POST['Submit'])) {
 						employmentstatus, employmenttype, location,
 						createdby, createddate
 					) VALUES (
-						'" . $_POST['EmployeeNumber'] . "',
+						'" . $EmployeeNumber . "',
 						'" . $_POST['FirstName'] . "',
 						'" . $_POST['MiddleName'] . "',
 						'" . $_POST['LastName'] . "',
@@ -201,7 +203,7 @@ echo '<fieldset>
 
 echo '<field>
 		<label for="EmployeeNumber">' . __('Employee Number') . ':</label>
-		<input type="text" name="EmployeeNumber" value="' . $EmployeeNumber . '" size="20" maxlength="20" required="required" />
+		<input type="text" name="EmployeeNumber" value="' . $EmployeeNumber . '" size="6" maxlength="6" required="required" />
 	</field>';
 
 echo '<field>
@@ -295,30 +297,15 @@ echo '<fieldset>
 		<legend>' . __('Employment Details') . '</legend>';
 
 // Department dropdown
-echo '<field>
-		<label for="DepartmentID">' . __('Department') . ':</label>
-		<select name="DepartmentID" required="required">';
-echo '<option value="0">' . __('Select Department') . '</option>';
-$SQL = "SELECT departmentid, description FROM departments WHERE active = 1 ORDER BY description";
-$Result = DB_query($SQL);
-while ($Row = DB_fetch_array($Result)) {
-	echo '<option value="' . $Row['departmentid'] . '"' . ($DepartmentID == $Row['departmentid'] ? ' selected="selected"' : '') . '>' . $Row['description'] . '</option>';
-}
-echo '</select>
-	</field>';
+echo FieldToSelectOneDepartment(
+	'DepartmentID', $DepartmentID, __('Department'),
+	Options: array('ActiveOnly' => true, 'Placeholder' => __('Select Department'), 'PlaceholderValue' => '0')
+);
 
 // Position dropdown
-echo '<field>
-		<label for="PositionID">' . __('Position') . ':</label>
-		<select name="PositionID" required="required">';
-echo '<option value="0">' . __('Select Position') . '</option>';
-$SQL = "SELECT positionid, positiontitle FROM hrpositions WHERE positionstatus = 'Open' OR positionstatus = 'Filled' ORDER BY positiontitle";
-$Result = DB_query($SQL);
-while ($Row = DB_fetch_array($Result)) {
-	echo '<option value="' . $Row['positionid'] . '"' . ($PositionID == $Row['positionid'] ? ' selected="selected"' : '') . '>' . $Row['positiontitle'] . '</option>';
-}
-echo '</select>
-	</field>';
+echo FieldToSelectOnePosition(
+	'PositionID', $PositionID, __('Position'), Options: array('OpenOrFilled' => true, 'PlaceholderValue' => '0')
+);
 
 // Supervisor dropdown
 echo FieldToSelectOneEmployee(
@@ -331,25 +318,11 @@ echo FieldToSelectOneEmployee(
 	)
 );
 
-echo '<field>
-		<label for="EmploymentStatus">' . __('Employment Status') . ':</label>
-		<select name="EmploymentStatus">';
-$Statuses = array('Active', 'On Leave', 'Suspended', 'Terminated');
-foreach ($Statuses as $Status) {
-	echo '<option value="' . $Status . '"' . ($EmploymentStatus == $Status ? ' selected="selected"' : '') . '>' . __($Status) . '</option>';
-}
-echo '</select>
-	</field>';
+echo FieldToSelectOneEmployeeStatus('EmploymentStatus', $EmploymentStatus, __('Employment Status'), Required: false);
 
-echo '<field>
-		<label for="EmploymentType">' . __('Employment Type') . ':</label>
-		<select name="EmploymentType">';
-$Types = array('Full-Time', 'Part-Time', 'Contract', 'Temporary', 'Intern');
-foreach ($Types as $Type) {
-	echo '<option value="' . $Type . '"' . ($EmploymentType == $Type ? ' selected="selected"' : '') . '>' . __($Type) . '</option>';
-}
-echo '</select>
-	</field>';
+echo FieldToSelectOneEmploymentType(
+	'EmploymentType', $EmploymentType, __('Employment Type'), Required: false, IncludeIntern: true
+);
 
 // Location dropdown
 echo '<field>
