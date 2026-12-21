@@ -100,7 +100,7 @@ if (isset($_POST['ShowResults']) && $_POST['TransType'] != ''){
 
    $SQL = $SQL . "trandate >='" . $SQL_FromDate . "' AND trandate <= '" . $SQL_ToDate . "'";
 	if  ($_POST['TransType']!='All')  {
-		$SQL .= " AND type = " . $_POST['TransType'];
+		$SQL .= " AND type = " . (int)$_POST['TransType'];
 	}
 	if ($_POST['SupplierNo'] != "")
 	{
@@ -113,7 +113,7 @@ if (isset($_POST['ShowResults']) && $_POST['TransType'] != ''){
 
    echo '<table class="selection">';
 
-	echo '<tr>
+	$TableHeader = '<tr>
 			<th>' . __('Type') . '</th>
 			<th>' . __('Number') . '</th>
 			<th>' . __('Supp Ref') . '</th>
@@ -126,9 +126,14 @@ if (isset($_POST['ShowResults']) && $_POST['TransType'] != ''){
 			<th>' . __('Currency') . '</th>
 		</tr>';
 
-	$RowCounter = 1;
+	echo $TableHeader;
+	$RowCounter = 0;
 
 	while ($MyRow=DB_fetch_array($TransResult)) {
+		if ($RowCounter == $_SESSION['DisplayRecordsMax']) {
+			echo $TableHeader;
+			$RowCounter = 0;
+		}
 
 		echo '<tr class="striped_row">
 				<td>', $MyRow['typename'], '</td>
@@ -189,11 +194,6 @@ if (isset($_POST['ShowResults']) && $_POST['TransType'] != ''){
 		}
 
 		$RowCounter++;
-		if ($RowCounter == 12){
-			$RowCounter=1;
-			echo $Tableheader;
-		}
-	//end of page full new headings if
 	}
 	//end of while loop
 
