@@ -134,24 +134,8 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View']) or isset($_POST['Email'])
 		include(__DIR__ . '/includes/footer.php');
 		exit();
 	}
-	$HTML = '';
-
-	if (isset($_POST['PrintPDF']) or isset($_POST['Email'])) {
-		$HTML .= '<html>
-					<head>';
-		$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />
-				<div class="footer fixed-section">
-					<div class="right">
-						<span class="page-number">Page </span>
-					</div>
-				</div>';
-	}
-
-	$HTML .= '<meta name="author" content="WebERP " . $Version">
-					<meta name="Creator" content="webERP https://www.weberp.org">
-				</head>
-				<body>
-				<div class="centre" id="ReportHeader">
+	$HTML = ReportOpeningMarkup(isset($_POST['PrintPDF']) or isset($_POST['Email']));
+	$HTML .= '<div class="centre" id="ReportHeader">
 					' . $_SESSION['CompanyRecord']['coyname'] . '<br />
 					' . __('Supplier Price List for').' '.$CurrentOrAllPrices . '<br />
 					' . __('Printed') . ': ' . date($_SESSION['DefaultDateFormat']) . '<br />

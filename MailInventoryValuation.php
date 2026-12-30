@@ -54,17 +54,8 @@ $InventoryResult = DB_query($SQL, $ErrMsg);
 
 $ListCount = DB_num_rows($InventoryResult);
 
-$HTML = '';
-
-$HTML .= '<html>
-			<head>';
-$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />';
-
-$HTML .= '<meta name="author" content="WebERP " . $Version">
-			<meta name="Creator" content="webERP https://www.weberp.org">
-		</head>
-		<body>
-			<div class="centre" id="ReportHeader">
+$HTML = ReportOpeningMarkup(true, null);
+$HTML .= '<div class="centre" id="ReportHeader">
 				' . $_SESSION['CompanyRecord']['coyname'] . '<br />
 				' . __('Inventory Valuation Report') . '<br />
 				' . __('Printed') . ': ' . date($_SESSION['DefaultDateFormat']) . '<br />

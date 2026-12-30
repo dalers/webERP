@@ -134,20 +134,6 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 		exit();
 	}
 
-	// Build HTML
-	$HTML = '';
-
-	if (isset($_POST['PrintPDF']) or isset($_POST['Email'])) {
-		$HTML .= '<html>
-					<head>';
-		$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />
-				<div class="footer fixed-section">
-					<div class="right">
-						<span class="page-number">Page </span>
-					</div>
-				</div>';
-	}
-
 	// Header
 	if ($_POST['Strategy'] == 'OverFrom') {
 		$Strategy = __('Overstock items at ') . $FromLocation;
@@ -155,11 +141,8 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 	else {
 		$Strategy = __('Items needed at ') . $ToLocation;
 	}
-	$HTML .= '<meta name="author" content="WebERP " . $Version">
-					<meta name="Creator" content="webERP https://www.weberp.org">
-				</head>
-				<body>
-				<div class="centre" id="ReportHeader">
+	$HTML = ReportOpeningMarkup(isset($_POST['PrintPDF']) or isset($_POST['Email']));
+	$HTML .= '<div class="centre" id="ReportHeader">
 					' . $_SESSION['CompanyRecord']['coyname'] . '<br />
 					' . __('Stock Dispatch') . ' ' . htmlspecialchars($_POST['ReportType']) . '<br />
 					' . __('From') . ' ' . $FromLocation . '<br />
@@ -277,8 +260,7 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 	$HTML .= '</tbody></table>';
 
 	// Signatures section
-	$HTML .= '
-	<table class="signatures">
+	$HTML .= '<table class="signatures">
 	<tr>
 		<td><strong>' . __('Prepared By :') . '</strong></td>
 		<td><input type="text" /></td>

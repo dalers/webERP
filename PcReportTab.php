@@ -9,6 +9,7 @@ $BookMark = 'PcReportTab';
 $Title = __('Petty Cash Management Report');
 
 include(__DIR__ . '/includes/SQL_CommonFunctions.php');
+include(__DIR__ . '/includes/PettyCashReceipts.php');
 
 if (isset($_POST['FromDate'])){$_POST['FromDate'] = ConvertSQLDate($_POST['FromDate']);}
 if (isset($_POST['ToDate'])){$_POST['ToDate'] = ConvertSQLDate($_POST['ToDate']);}
@@ -53,18 +54,7 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 	$CurrDecimalPlaces = $MyRow['decimalplaces'];
 
 
-	$HTML = '';
-
-	if (isset($_POST['PrintPDF'])) {
-		$HTML .= '<html>
-					<head>';
-		$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />
-				<div class="footer fixed-section">
-					<div class="right">
-						<span class="page-number">Page </span>
-					</div>
-				</div>';
-	}
+	$HTML = ReportOpeningMarkup(isset($_POST['PrintPDF']));
 
 	$CurrencySQL = "SELECT currency FROM currencies WHERE currabrev='" . $Tabs['currency'] . "'";
 	$CurrencyResult = DB_query($CurrencySQL);
@@ -86,11 +76,7 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 	$AuthExpResult = DB_query($AuthExpSQL);
 	$AuthExpRow = DB_fetch_array($AuthExpResult);
 
-	$HTML .= '<meta name="author" content="WebERP " . $Version">
-					<meta name="Creator" content="webERP https://www.weberp.org">
-				</head>
-				<body>
-				<div class="centre" id="ReportHeader">
+	$HTML .= '<div class="centre" id="ReportHeader">
 					' . $_SESSION['CompanyRecord']['coyname'] . '<br />
 					' . __('Tab Code') . ': ' . $SelectedTabs . '<br />
 					' . __('User') . ': ' . $Tabs['usercode'] . ' - ' . $UserRow['realname'] . '<br />
@@ -202,24 +188,7 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 			$TaxesTaxAmount .= locale_number_format($MyTaxRow['amount'], $CurrDecimalPlaces) . '<br />';
 		}
 
-		//Generate download link for expense receipt, or show text if no receipt file is found.
-		$ReceiptSupportedExt = array('png','jpg','jpeg','pdf','doc','docx','xls','xlsx'); //Supported file extensions
-		$ReceiptDir = $PathPrefix . 'companies/' . $_SESSION['DatabaseName'] . '/expenses_receipts/'; //Receipts upload directory
-		$ReceiptSQL = "SELECT hashfile,
-								extension
-								FROM pcreceipts
-								WHERE pccashdetail='" . $MyRow['counterindex'] . "'";
-		$ReceiptResult = DB_query($ReceiptSQL);
-		$ReceiptRow = DB_fetch_array($ReceiptResult);
-		if (DB_num_rows($ReceiptResult) > 0) { //If receipt exists in database
-			$ReceiptHash = $ReceiptRow['hashfile'];
-			$ReceiptExt = $ReceiptRow['extension'];
-			$ReceiptFileName = $ReceiptHash . '.' . $ReceiptExt;
-			$ReceiptPath = $ReceiptDir . $ReceiptFileName;
-			$ReceiptText = '<a href="' . $ReceiptPath . '" download="ExpenseReceipt-' . mb_strtolower($SelectedTabs) . '-[' . $MyRow['date'] . ']-[' . $MyRow['counterindex'] . ']">' . __('Download attachment') . '</a>';
-		} else {
-			$ReceiptText = __('No attachment');
-		}
+		$ReceiptText = GetPettyCashReceiptLink($MyRow['counterindex'], $SelectedTabs, $MyRow['date']);
 
 		if ($MyRow['authorized'] == '1000-01-01' or $MyRow['authorized'] == '0000-00-00') {
 					$AuthorisedDate = __('Unauthorised');

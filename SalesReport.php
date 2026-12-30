@@ -42,24 +42,8 @@ if (isset($_POST['PeriodFrom']) AND isset($_POST['PeriodTo'])) {
 // Main code:
 if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 	// If PeriodFrom and PeriodTo are set and it is not a NewReport, generates the report:
-	$HTML = '';
-
-	if (isset($_POST['PrintPDF'])) {
-		$HTML .= '<html>
-					<head>';
-		$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />
-					<div class="footer fixed-section">
-						<div class="right">
-							<span class="page-number">Page </span>
-						</div>
-					</div>';
-	}
-
-	$HTML .= '<meta name="author" content="WebERP " . $Version">
-					<meta name="Creator" content="webERP https://www.weberp.org">
-				</head>
-				<body>
-				<div class="centre" id="ReportHeader">
+	$HTML = ReportOpeningMarkup(isset($_POST['PrintPDF']));
+	$HTML .= '<div class="centre" id="ReportHeader">
 					' . $_SESSION['CompanyRecord']['coyname'] . '<br />
 					' . __('Sales Report') . '<br />
 					' . __('Printed') . ': ' . date($_SESSION['DefaultDateFormat']) . '<br />

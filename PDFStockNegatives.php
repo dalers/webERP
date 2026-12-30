@@ -36,14 +36,8 @@ if (DB_num_rows($Result) == 0) {
 }
 
 // Start building HTML for DomPDF
-		$HTML = '<html>
-					<head>';
-		$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />';
-$HTML .= '<meta name="author" content="WebERP " . $Version">
-					<meta name="Creator" content="webERP https://www.weberp.org">
-				</head>
-				<body>
-				<div class="centre" id="ReportHeader">
+$HTML = ReportOpeningMarkup(true, null);
+$HTML .= '<div class="centre" id="ReportHeader">
 					' . $_SESSION['CompanyRecord']['coyname'] . '<br />
 					' . __('Inventory Items With Negative Stock') . '<br />
 					' . __('Printed') . ': ' . date($_SESSION['DefaultDateFormat']) . '<br />
@@ -69,8 +63,7 @@ while ($NegativesRow = DB_fetch_array($Result)) {
 	</tr>';
 }
 
-$HTML .= '
-		</tbody>
+$HTML .= '</tbody>
 	</table>
 </body>
 </html>

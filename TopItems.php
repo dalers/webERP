@@ -11,6 +11,20 @@ include(__DIR__ . '/includes/StockFunctions.php');
 
 //check if input already
 if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
+	if (!isset($_POST['Sequence']) or !in_array($_POST['Sequence'], ['totalinvoiced', 'valuesales'], true)
+		or !isset($_POST['NumberOfTopItems']) or !is_string($_POST['NumberOfTopItems'])) {
+		include(__DIR__ . '/includes/header.php');
+		prnMsg(__('Invalid report criteria'), 'error');
+		include(__DIR__ . '/includes/footer.php');
+		exit();
+	}
+	$NumberOfTopItems = filter_number_format($_POST['NumberOfTopItems']);
+	if (!ctype_digit($NumberOfTopItems) or (int)$NumberOfTopItems <= 0) {
+		include(__DIR__ . '/includes/header.php');
+		prnMsg(__('The number of top items must be a positive integer'), 'error');
+		include(__DIR__ . '/includes/footer.php');
+		exit();
+	}
 	// everything below here to view NumberOfTopItems items sale on selected location
 	$FromDate = FormatDateForSQL(DateAdd(date($_SESSION['DefaultDateFormat']),'d', -filter_number_format($_POST['NumberOfDays'])));
 
@@ -46,28 +60,12 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 
 	$SQL = $SQL . "	GROUP BY salesorderdetails.stkcode
 					ORDER BY `" . $_POST['Sequence'] . "` DESC
-					LIMIT " . filter_number_format($_POST['NumberOfTopItems']);
+					LIMIT " . (int)$NumberOfTopItems;
 
 	$Result = DB_query($SQL);
 
-	$HTML = '';
-
-	if (isset($_POST['PrintPDF'])) {
-		$HTML .= '<html>
-					<head>';
-		$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />
-				<div class="footer fixed-section">
-					<div class="right">
-						<span class="page-number">Page </span>
-					</div>
-				</div>';
-	}
-
-	$HTML .= '<meta name="author" content="WebERP " . $Version">
-				<meta name="Creator" content="webERP https://www.weberp.org">
-				</head>
-				<body>
-				<div class="centre" id="ReportHeader">
+	$HTML = ReportOpeningMarkup(isset($_POST['PrintPDF']));
+	$HTML .= '<div class="centre" id="ReportHeader">
 					' . $_SESSION['CompanyRecord']['coyname'] . '<br />
 					' . __('Top sales items list') . '<br />
 					' . __('Printed') . ': ' . date($_SESSION['DefaultDateFormat']) . '<br />

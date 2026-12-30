@@ -35,17 +35,7 @@ if (isset($_POST['PrintPDF']) or isset($_POST['View'])) {
 	$LocationText = ($Location == 'All') ? __('for all stock locations') : __('for stock at') . ' ' . $Location;
 	$NumberMonthsHolding = $_POST['NumberMonthsHolding'];
 
-	$HTML = '';
-	if (isset($_POST['PrintPDF']) or isset($_POST['Email'])) {
-		$HTML .= '<html>
-					<head>';
-		$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />
-				<div class="footer fixed-section">
-					<div class="right">
-						<span class="page-number">Page </span>
-					</div>
-				</div>';
-	}
+	$HTML = (isset($_POST['PrintPDF']) or isset($_POST['Email'])) ? ReportOpeningMarkup(true) : '';
 
 	$HTML .= '<div class="centre" id="ReportHeader">
 				' . $CompanyName . '<br>' . $ReportTitle . ' ' . $LocationText . '<br>' . __('Printed') . ': ' . $PrintDate . '

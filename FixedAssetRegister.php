@@ -16,6 +16,8 @@ if (isset($_POST['ToDate'])) {
 // Reports being generated in HTML, PDF and CSV/EXCEL format
 if (isset($_POST['submit']) or isset($_POST['PrintPDF']) or isset($_POST['Spreadsheet'])) {
 
+	$DateFrom = FormatDateForSQL($_POST['FromDate']);
+	$DateTo = FormatDateForSQL($_POST['ToDate']);
 	$DisposalSQL = '';
 	if ($_POST['DisposalStatus'] == 'ALL') {
 		$DisposalSQL .= " AND (fixedassets.disposaldate = '1000-01-01'
@@ -28,8 +30,6 @@ if (isset($_POST['submit']) or isset($_POST['PrintPDF']) or isset($_POST['Spread
 		$DisposalSQL .= ' AND disposaldate != "1000-01-01"';
 	}
 
-	$DateFrom = FormatDateForSQL($_POST['FromDate']);
-	$DateTo = FormatDateForSQL($_POST['ToDate']);
 	$SQL = "SELECT fixedassets.assetid,
 					fixedassets.description,
 					fixedassets.longdescription,
@@ -63,24 +63,8 @@ if (isset($_POST['submit']) or isset($_POST['PrintPDF']) or isset($_POST['Spread
 					fixedassets.assetlocation";
 	$Result = DB_query($SQL);
 
-	$HTML = '';
-
-	if (isset($_POST['PrintPDF'])) {
-		$HTML .= '<html>
-					<head>';
-		$HTML .= '<link href="css/reports.css" rel="stylesheet" type="text/css" />
-				<div class="footer fixed-section">
-					<div class="right">
-						<span class="page-number">Page </span>
-					</div>
-				</div>';
-	}
-
-	$HTML .= '<meta name="author" content="WebERP">
-					<meta name="Creator" content="webERP https://www.weberp.org">
-				</head>
-				<body>
-				<div class="centre" id="ReportHeader">
+	$HTML = ReportOpeningMarkup(isset($_POST['PrintPDF']));
+	$HTML .= '<div class="centre" id="ReportHeader">
 					' . $_SESSION['CompanyRecord']['coyname'] . '<br />
 					' . __('From') . ':' . $_POST['FromDate'] . ' ' . __('to') . ' ' . $_POST['ToDate'] . '<br />
 					' . __('Printed') . ': ' . date($_SESSION['DefaultDateFormat']) . '<br />
